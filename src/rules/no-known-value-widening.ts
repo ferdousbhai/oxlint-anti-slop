@@ -216,17 +216,21 @@ export const noKnownValueWideningRule: Rule = {
 			ReturnStatement(node) {
 				if (node.argument === null) return;
 				const owner = enclosingFunction(node);
+				const destination = targetFromAnnotation(owner?.returnType);
+				if (destination === "anonymous object") return;
 				reportFlow(
 					node.argument,
-					targetFromAnnotation(owner?.returnType),
+					destination,
 					`return value of \`${functionName(context.sourceCode, owner)}\``,
 				);
 			},
 			ArrowFunctionExpression(node) {
 				if (node.body.type === "BlockStatement") return;
+				const destination = targetFromAnnotation(node.returnType);
+				if (destination === "anonymous object") return;
 				reportFlow(
 					node.body,
-					targetFromAnnotation(node.returnType),
+					destination,
 					`return value of \`${functionName(context.sourceCode, node)}\``,
 				);
 			},

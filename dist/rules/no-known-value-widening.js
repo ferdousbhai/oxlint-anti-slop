@@ -155,12 +155,18 @@ export const noKnownValueWideningRule = {
                 if (node.argument === null)
                     return;
                 const owner = enclosingFunction(node);
-                reportFlow(node.argument, targetFromAnnotation(owner?.returnType), `return value of \`${functionName(context.sourceCode, owner)}\``);
+                const destination = targetFromAnnotation(owner?.returnType);
+                if (destination === "anonymous object")
+                    return;
+                reportFlow(node.argument, destination, `return value of \`${functionName(context.sourceCode, owner)}\``);
             },
             ArrowFunctionExpression(node) {
                 if (node.body.type === "BlockStatement")
                     return;
-                reportFlow(node.body, targetFromAnnotation(node.returnType), `return value of \`${functionName(context.sourceCode, node)}\``);
+                const destination = targetFromAnnotation(node.returnType);
+                if (destination === "anonymous object")
+                    return;
+                reportFlow(node.body, destination, `return value of \`${functionName(context.sourceCode, node)}\``);
             },
             TSAsExpression: checkAssertion,
             TSTypeAssertion: checkAssertion,

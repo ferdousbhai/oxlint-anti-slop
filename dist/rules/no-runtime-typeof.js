@@ -1,3 +1,15 @@
+import { resolveVariable } from "../shared/scope.js";
+const RUNTIME_ENVIRONMENT_GLOBALS = new Set([
+    "Bun",
+    "Deno",
+    "WorkerGlobalScope",
+    "document",
+    "globalThis",
+    "navigator",
+    "process",
+    "self",
+    "window",
+]);
 function isRuntimeFunction(node) {
     return (node.type === "ArrowFunctionExpression" ||
         node.type === "FunctionDeclaration" ||
@@ -17,7 +29,7 @@ export const noRuntimeTypeofRule = {
     meta: {
         type: "problem",
         docs: {
-            description: "Disallow runtime typeof checks; external values must be decoded into meaningful types at their I/O boundary.",
+            description: "Disallow runtime typeof checks on application values; allow unshadowed JS runtime environment presence probes.",
         },
         messages: {
             runtimeTypeof: "A `typeof` check narrows a representation without establishing its contract. Parse input at its I/O boundary, then branch on the domain value.",
@@ -36,13 +48,19 @@ export const noRuntimeTypeofRule = {
     createOnce(context) {
         return {
             UnaryExpression(node) {
+                if (node.operator !== "typeof")
+                    return;
+                if (node.argument.type === "Identifier" &&
+                    RUNTIME_ENVIRONMENT_GLOBALS.has(node.argument.name) &&
+                    resolveVariable(context.sourceCode, node.argument) === null) {
+                    return;
+                }
                 const option = context.options?.[0];
                 const allowInTypeGuards = typeof option === "object" &&
                     option !== null &&
                     !Array.isArray(option) &&
                     option.allowInTypeGuards === true;
-                if (node.operator === "typeof" &&
-                    (!allowInTypeGuards || !isInsideTypeGuard(node))) {
+                if (!allowInTypeGuards || !isInsideTypeGuard(node)) {
                     context.report({ node, messageId: "runtimeTypeof" });
                 }
             },

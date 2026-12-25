@@ -26,7 +26,7 @@ export const noUnknownParametersRule: Rule = {
     type: "problem",
     docs: {
       description:
-        "Disallow explicitly unknown function parameters except `cause`; decode unknown input at its I/O boundary instead.",
+        "Disallow explicitly unknown function parameters except `cause` and TypeScript type-guard predicates; decode unknown input at its I/O boundary instead.",
     },
     messages: {
       unknownParameter:
@@ -35,6 +35,9 @@ export const noUnknownParametersRule: Rule = {
   },
   createOnce(context) {
     const checkParameters = (node: ParameterOwner) => {
+      if ("returnType" in node && node.returnType?.typeAnnotation.type === "TSTypePredicate") {
+        return;
+      }
       for (const parameter of node.params) {
         const annotation = parameterAnnotation(parameter);
         if (annotation?.typeAnnotation.type !== "TSUnknownKeyword") continue;

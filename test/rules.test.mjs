@@ -48,10 +48,10 @@ test("oxlint.json preset registers every exported rule", async () => {
     .map((key) => key.replace(/^anti-slop\//, ""))
     .sort();
   assert.deepEqual(configured, exported);
-  assert.equal(exported.length, 15);
+  assert.equal(exported.length, 17);
 });
 
-test("extends preset works from node_modules with zero external runtime deps and fires all 15 rules", () => {
+test("extends preset works from node_modules with zero external runtime deps and fires all 17 rules", () => {
   const dir = makeSandbox({
     extends: ["./node_modules/@ferdousbhai/oxlint-anti-slop/oxlint.json"],
   });
@@ -90,8 +90,16 @@ test("extends preset works from node_modules with zero external runtime deps and
       'export const g = (x: string | number) => typeof x === "string";\n',
     ],
     [
+      "anti-slop(no-runtime-typeof)",
+      'export const gShadow = (window: string | number) => typeof window === "string";\n',
+    ],
+    [
       "anti-slop(no-shape-in-symbol-names)",
       "export interface UserShape { id: string }\n",
+    ],
+    [
+      "anti-slop(no-silent-catch)",
+      "export function swallow() { try { return 1; } catch {} return 0; }\n",
     ],
     [
       "anti-slop(no-unknown-parameters)",
@@ -114,6 +122,14 @@ test("extends preset works from node_modules with zero external runtime deps and
       "const raw: unknown = 42; // SAFETY: test\nexport const j = raw as number;\n",
     ],
     [
+      "anti-slop(require-disable-comment-reason)",
+      "// oxlint-disable-next-line\nexport const m = 1;\n",
+    ],
+    [
+      "anti-slop(require-disable-comment-reason)",
+      "// oxlint-disable-next-line typescript/no-explicit-any\nexport const n = 1;\n",
+    ],
+    [
       "anti-slop(require-safety-comment-for-type-assertion)",
       "export function k(x: string | number) { return x as string; }\n",
     ],
@@ -131,9 +147,27 @@ test("extends preset works from node_modules with zero external runtime deps and
   const clean = lintSnippet(
     dir,
     "clean.ts",
-    `export interface User { id: string; age: number }\n` +
-      `export const sample = { id: "u1", age: 30 } as const;\n` +
-      `export function greet(user: User): string { return user.id; }\n`,
+    [
+      "export interface User { id: string; age: number }",
+      'export const sample = { id: "u1", age: 30 } as const;',
+      "export function greet(user: User): string { return user.id; }",
+      // Unshadowed JS runtime environment presence probes are allowed
+      'export const hasDom = typeof window !== "undefined" && typeof process !== "undefined";',
+      // Type-guard predicates may accept unknown at I/O boundaries
+      "export function isUser(value: unknown): value is User { return value !== null && Boolean(value); }",
+      // Inline object return types on functions are allowed
+      "export function shareMeta(ok: boolean): { title?: string } { return ok ? { title: 'hi' } : {}; }",
+      // Documented intentional empty catch is allowed
+      "export function safeTry() { try { return 1; } catch { /* intentional fallback */ } return 0; }",
+      // Disable with inline reason is allowed
+      "// oxlint-disable-next-line no-console -- CLI status output",
+      "export const ok1 = 1;",
+      // Disable with preceding explanation comment is allowed
+      "// Schema callback matches third-party untyped API.",
+      "// oxlint-disable-next-line no-console",
+      "export const ok2 = 2;",
+      "",
+    ].join("\n"),
   );
   assert.equal(clean.status, 0, `clean file failed: ${JSON.stringify(clean)}`);
   assert.deepEqual(clean.codes, []);

@@ -7,7 +7,7 @@ Zero-dependency Oxlint JS plugin that blocks LLM TypeScript shortcuts: chained t
 Pin a release tag from GitHub:
 
 ```bash
-pnpm add -D oxlint github:ferdousbhai/oxlint-anti-slop#v1.0.0
+pnpm add -D oxlint github:ferdousbhai/oxlint-anti-slop#v1.1.0
 ```
 
 ## Configure
@@ -48,13 +48,15 @@ Or register the plugin directly:
 | `anti-slop/no-object-parameters` | `object` / `Object` parameter types |
 | `anti-slop/no-reflect-apply` | `Reflect.apply(...)` |
 | `anti-slop/no-reflect-get` | `Reflect.get(...)` |
-| `anti-slop/no-runtime-typeof` | Runtime `typeof` checks instead of static types or schema parsers |
+| `anti-slop/no-runtime-typeof` | Runtime `typeof` checks on application values (allows unshadowed JS runtime/SSR globals like `window` or `process`) |
 | `anti-slop/no-shape-in-symbol-names` | Filler `Shape` suffix/prefix in symbol names |
-| `anti-slop/no-unknown-parameters` | `unknown` parameter annotations |
+| `anti-slop/no-silent-catch` | Empty `catch {}` blocks without an explanatory comment |
+| `anti-slop/no-unknown-parameters` | `unknown` parameter annotations (except `cause` and TypeScript type-guard predicates) |
 | `anti-slop/no-unknown-returns` | `unknown` return annotations |
 | `anti-slop/no-unknown-type-aliases` | `type Foo = unknown` aliases |
 | `anti-slop/no-unsafe-dictionary-type` | `Record<string, unknown>` / `{ [key: string]: unknown }` |
 | `anti-slop/no-widen-then-assert` | Widening a variable then asserting it back |
+| `anti-slop/require-disable-comment-reason` | Blanket or unexplained `oxlint-disable` / `eslint-disable` comments |
 | `anti-slop/require-safety-comment-for-type-assertion` | Non-const `as` assertions without a `// SAFETY:` explanation |
 
 ## Development

@@ -1,0 +1,33 @@
+{
+  "name": "@ferdousbhai/oxlint-anti-slop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency Oxlint JS plugin catching LLM TypeScript shortcuts and unsafe type-system workarounds",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./oxlint.json": "./oxlint.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/",
+    "oxlint.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "check": "tsc --noEmit && node scripts/check-dist.mjs && oxlint --deny-warnings",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.98.0",
+    "oxlint": "1.98.0",
+    "typescript": "^5.9.3"
+  }
+}

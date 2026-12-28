@@ -1,4 +1,4 @@
-const DISABLE_DIRECTIVE = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\b([\s\S]*)$/u;
+const DISABLE_DIRECTIVE = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s+([\s\S]*)|\s*$)/u;
 function isDisableDirective(comment) {
     return DISABLE_DIRECTIVE.test(comment.value);
 }

@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const distDir = join(root, "dist");
 
 function listFiles(dir) {
@@ -16,11 +17,14 @@ function listFiles(dir) {
   return out.sort();
 }
 
+const EXTERNAL_IMPORT =
+  /(?:^|\n)\s*(?:import|export)\b[^\n]*?\bfrom\s+["']([^."'][^"']*)["']|(?:^|\n)\s*import\s+["']([^."'][^"']*)["']|\b(?:import|require)\s*\(\s*["']([^."'][^"']*)["']/g;
+
 // Ensure compiled dist/ carries zero external runtime imports.
 for (const file of listFiles(distDir)) {
   const source = readFileSync(file, "utf8");
-  const bad = source.match(/from\s+["'][^.]/g);
-  if (bad) {
+  const bad = [...source.matchAll(EXTERNAL_IMPORT)].map((m) => m[1] ?? m[2] ?? m[3]);
+  if (bad.length > 0) {
     console.error(`${relative(root, file)} has external runtime import: ${bad.join(", ")}`);
     process.exit(1);
   }

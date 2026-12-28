@@ -64,10 +64,16 @@ export const noRuntimeTypeofRule: Rule = {
 				if (node.operator !== "typeof") return;
 				if (
 					node.argument.type === "Identifier" &&
-					RUNTIME_ENVIRONMENT_GLOBALS.has(node.argument.name) &&
-					resolveVariable(context.sourceCode, node.argument) === null
+					RUNTIME_ENVIRONMENT_GLOBALS.has(node.argument.name)
 				) {
-					return;
+					const variable = resolveVariable(context.sourceCode, node.argument);
+					if (
+						context.sourceCode.isGlobalReference(node.argument) ||
+						variable === null ||
+						variable.defs.length === 0
+					) {
+						return;
+					}
 				}
 				const option = context.options?.[0];
 				const allowInTypeGuards =

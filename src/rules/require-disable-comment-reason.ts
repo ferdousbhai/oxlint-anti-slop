@@ -1,6 +1,6 @@
 import type { ESTree, Rule } from "@oxlint/plugins";
 
-const DISABLE_DIRECTIVE = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\b([\s\S]*)$/u;
+const DISABLE_DIRECTIVE = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s+([\s\S]*)|\s*$)/u;
 
 function isDisableDirective(comment: ESTree.Comment): boolean {
 	return DISABLE_DIRECTIVE.test(comment.value);

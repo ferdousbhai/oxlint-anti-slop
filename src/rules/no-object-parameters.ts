@@ -10,9 +10,18 @@ import {
 import { shadowedTypeNames } from "../shared/shadowed-type-names.ts";
 
 function parameterName(parameter: Parameter, sourceCode: SourceCode): string {
+	if (parameter.type === "TSParameterProperty") {
+		return parameterName(parameter.parameter, sourceCode);
+	}
+	if (parameter.type === "AssignmentPattern") {
+		return parameterName(parameter.left, sourceCode);
+	}
+	if (parameter.type === "RestElement") {
+		return parameterName(parameter.argument, sourceCode);
+	}
 	return parameter.type === "Identifier"
 		? parameter.name
-		: sourceCode.getText(parameter).replace(/\s*:\s*object\s*$/u, "");
+		: sourceCode.getText(parameter).replace(/\s*:\s*(?:object|Object)\s*$/u, "");
 }
 
 export const noObjectParametersRule: Rule = {
@@ -20,7 +29,7 @@ export const noObjectParametersRule: Rule = {
 		type: "problem",
 		docs: {
 			description:
-				"Disallow object function parameters; inputs must use an owner-provided type and be parsed at their boundary.",
+				"Disallow object and Object function parameters; inputs must use an owner-provided type and be parsed at their boundary.",
 		},
 		messages: {
 			objectParameter:
@@ -29,6 +38,7 @@ export const noObjectParametersRule: Rule = {
 	},
 	createOnce(context) {
 		const aliases = new Map<string, ESTree.TSType>();
+		const shadowedTopLevel = new Set<string>();
 
 		const resolvesToObject = (
 			type: ESTree.TSType,
@@ -54,10 +64,13 @@ export const noObjectParametersRule: Rule = {
 			) {
 				return false;
 			}
-			const alias = aliases.get(type.typeName.name);
-			if (alias === undefined) return false;
+			const name = type.typeName.name;
+			const alias = aliases.get(name);
+			if (alias === undefined) {
+				return name === "Object" && !shadowedTopLevel.has("Object");
+			}
 			const nextVisited = new Set(visited);
-			nextVisited.add(type.typeName.name);
+			nextVisited.add(name);
 			return resolvesToObject(alias, shadowedAliases, nextVisited);
 		};
 
@@ -81,14 +94,35 @@ export const noObjectParametersRule: Rule = {
 		return {
 			Program(node) {
 				aliases.clear();
+				shadowedTopLevel.clear();
 				for (const statement of node.body) {
 					const declaration =
-						statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+						statement.type === "ExportNamedDeclaration" ||
+						statement.type === "ExportDefaultDeclaration"
+							? statement.declaration
+							: statement;
+					if (declaration?.type === "ImportDeclaration") {
+						for (const specifier of declaration.specifiers) {
+							shadowedTopLevel.add(specifier.local.name);
+						}
+						continue;
+					}
+					if (declaration?.type === "TSTypeAliasDeclaration") {
+						if (declaration.typeParameters === null || declaration.typeParameters === undefined) {
+							aliases.set(declaration.id.name, declaration.typeAnnotation);
+						} else {
+							shadowedTopLevel.add(declaration.id.name);
+						}
+						continue;
+					}
 					if (
-						declaration?.type === "TSTypeAliasDeclaration" &&
-						(declaration.typeParameters === null || declaration.typeParameters === undefined)
+						(declaration?.type === "TSInterfaceDeclaration" ||
+							declaration?.type === "TSEnumDeclaration" ||
+							declaration?.type === "ClassDeclaration" ||
+							declaration?.type === "FunctionDeclaration") &&
+						declaration.id !== null
 					) {
-						aliases.set(declaration.id.name, declaration.typeAnnotation);
+						shadowedTopLevel.add(declaration.id.name);
 					}
 				}
 			},

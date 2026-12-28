@@ -51,9 +51,13 @@ export const noRuntimeTypeofRule = {
                 if (node.operator !== "typeof")
                     return;
                 if (node.argument.type === "Identifier" &&
-                    RUNTIME_ENVIRONMENT_GLOBALS.has(node.argument.name) &&
-                    resolveVariable(context.sourceCode, node.argument) === null) {
-                    return;
+                    RUNTIME_ENVIRONMENT_GLOBALS.has(node.argument.name)) {
+                    const variable = resolveVariable(context.sourceCode, node.argument);
+                    if (context.sourceCode.isGlobalReference(node.argument) ||
+                        variable === null ||
+                        variable.defs.length === 0) {
+                        return;
+                    }
                 }
                 const option = context.options?.[0];
                 const allowInTypeGuards = typeof option === "object" &&

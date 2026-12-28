@@ -15,8 +15,10 @@ export const noSilentCatchRule: Rule = {
 	createOnce(context) {
 		return {
 			CatchClause(node) {
-				if (node.body.body.length > 0) return;
-				if (context.sourceCode.getCommentsInside(node.body).length > 0) return;
+				if (node.body.body.some((statement) => statement.type !== "EmptyStatement")) return;
+				if (context.sourceCode.getCommentsInside(node.body).some((c) => c.value.trim().length > 0)) {
+					return;
+				}
 				context.report({ node, messageId: "silentCatch" });
 			},
 		};

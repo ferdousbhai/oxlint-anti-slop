@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OXLINT = join(ROOT, "node_modules/.bin/oxlint");
 const scratchDirs = [];
 
@@ -66,6 +67,10 @@ test("extends preset works from node_modules with zero external runtime deps and
       "export const b = (ok: boolean) => ({ ...(ok ? { x: 1 } : {}) });\n",
     ],
     [
+      "anti-slop(no-conditional-empty-object-spread)",
+      "export const bParen = (ok: boolean) => ({ ...(ok ? { x: 1 } : ({})) });\n",
+    ],
+    [
       "anti-slop(no-known-value-widening)",
       "const n = 1; export const c = n as unknown;\n",
     ],
@@ -76,6 +81,10 @@ test("extends preset works from node_modules with zero external runtime deps and
     [
       "anti-slop(no-object-parameters)",
       "export function d(input: object) { return input; }\n",
+    ],
+    [
+      "anti-slop(no-object-parameters)",
+      "export function dBoxed(input: Object) { return input; }\n",
     ],
     [
       "anti-slop(no-reflect-apply)",
@@ -100,6 +109,14 @@ test("extends preset works from node_modules with zero external runtime deps and
     [
       "anti-slop(no-silent-catch)",
       "export function swallow() { try { return 1; } catch {} return 0; }\n",
+    ],
+    [
+      "anti-slop(no-silent-catch)",
+      "export function swallowEmptyStmt() { try { return 1; } catch { ; } return 0; }\n",
+    ],
+    [
+      "anti-slop(no-silent-catch)",
+      "export function swallowBlankComment() { try { return 1; } catch { /**/ } return 0; }\n",
     ],
     [
       "anti-slop(no-unknown-parameters)",
@@ -166,9 +183,35 @@ test("extends preset works from node_modules with zero external runtime deps and
       "// Schema callback matches third-party untyped API.",
       "// oxlint-disable-next-line no-console",
       "export const ok2 = 2;",
+      // Prose comments starting with hyphenated words like oxlint-disable-comments are not directives
+      "// oxlint-disable-comments are checked by require-disable-comment-reason",
+      "export const ok3 = 3;",
       "",
     ].join("\n"),
   );
   assert.equal(clean.status, 0, `clean file failed: ${JSON.stringify(clean)}`);
   assert.deepEqual(clean.codes, []);
+});
+
+test("no-runtime-typeof allows unshadowed env globals under browser/node env while catching shadowed ones", () => {
+  const dir = makeSandbox({
+    env: { browser: true, node: true },
+    extends: ["./node_modules/@ferdousbhai/oxlint-anti-slop/oxlint.json"],
+  });
+
+  const clean = lintSnippet(
+    dir,
+    "env-clean.ts",
+    'export const hasDom = typeof window !== "undefined" && typeof process !== "undefined";\n',
+  );
+  assert.equal(clean.status, 0, `env globals failed: ${JSON.stringify(clean)}`);
+  assert.deepEqual(clean.codes, []);
+
+  const shadowed = lintSnippet(
+    dir,
+    "env-shadowed.ts",
+    'export const shadow = (window: string | number) => typeof window === "string";\n',
+  );
+  assert.equal(shadowed.status, 1);
+  assert.ok(shadowed.codes.includes("anti-slop(no-runtime-typeof)"));
 });

@@ -43,16 +43,16 @@ Or register the plugin directly:
 |---|---|
 | `anti-slop/no-chained-type-assertions` | Chained `as` or angle-bracket assertions (`x as unknown as T`) |
 | `anti-slop/no-conditional-empty-object-spread` | `...(cond ? { a } : {})` conditional spreads |
-| `anti-slop/no-known-value-widening` | Widening a known typed value to `unknown` |
+| `anti-slop/no-known-value-widening` | Widening a known typed value to `unknown`, `object`, or a broad dictionary/object type |
 | `anti-slop/no-module-mocking` | `vi.mock`, `vi.doMock`, `jest.mock`, `jest.unstable_mockModule` |
 | `anti-slop/no-object-parameters` | `object` / `Object` parameter types |
 | `anti-slop/no-reflect-apply` | `Reflect.apply(...)` |
 | `anti-slop/no-reflect-get` | `Reflect.get(...)` |
 | `anti-slop/no-runtime-typeof` | Runtime `typeof` checks on application values (allows unshadowed JS runtime/SSR globals like `window` or `process`) |
-| `anti-slop/no-shape-in-symbol-names` | Filler `Shape` suffix/prefix in symbol names |
+| `anti-slop/no-shape-in-symbol-names` | Filler `Shape` in symbol names |
 | `anti-slop/no-silent-catch` | Empty `catch {}` blocks without an explanatory comment |
 | `anti-slop/no-unknown-parameters` | `unknown` parameter annotations (except `cause` and TypeScript type-guard predicates) |
-| `anti-slop/no-unknown-returns` | `unknown` return annotations |
+| `anti-slop/no-unknown-returns` | `unknown` / `Promise<unknown>` return annotations |
 | `anti-slop/no-unknown-type-aliases` | `type Foo = unknown` aliases |
 | `anti-slop/no-unsafe-dictionary-type` | `Record<string, unknown>` / `{ [key: string]: unknown }` |
 | `anti-slop/no-widen-then-assert` | Widening a variable then asserting it back |

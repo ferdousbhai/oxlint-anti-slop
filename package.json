@@ -26,8 +26,8 @@
     "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.98.0",
-    "oxlint": "1.98.0",
-    "typescript": "^5.9.3"
+    "@oxlint/plugins": "1.100.0",
+    "oxlint": "1.100.0",
+    "typescript": "^7.1.2"
   }
 }
